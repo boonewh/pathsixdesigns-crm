@@ -127,8 +127,8 @@ export function RevenueReports({ startDate, endDate }: Props) {
             subscription&apos;s current price and billing cycle.
             {subIncome.new_in_period && (
               <> In the selected dates, {subIncome.new_in_period.count} new{" "}
-                {subIncome.new_in_period.count === 1 ? "subscription" : "subscriptions"} started, adding{" "}
-                {fmtDec(subIncome.new_in_period.mrr)} MRR.</>
+                {subIncome.new_in_period.count === 1 ? "subscription" : "subscriptions"} started, adding about{" "}
+                {fmtDec(subIncome.new_in_period.mrr)} MRR at today&apos;s prices.</>
             )}
           </p>
 

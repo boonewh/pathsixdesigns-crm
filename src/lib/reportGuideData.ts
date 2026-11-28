@@ -21,7 +21,7 @@ export function getReportGuides(clientLabel: string): Record<string, ReportGuide
       "Active projects and their total dollar values",
       "Overall health of your sales funnel"
     ],
-    howItWorks: "This report takes the leads and projects created in the dates you choose and groups them by their current status. Converted leads count as won. Project totals are annualized: a monthly amount counts 12 times, so monthly, yearly and one-time work can be added fairly. Active projects are prospects; completed projects are won. Dates are whole days in your time zone, and the end date is included.",
+    howItWorks: "This report takes the leads and projects created in the dates you choose and groups them by their current status. Converted leads are included under their current stage (normally won). Project totals are annualized: a monthly amount counts 12 times, so monthly, yearly and one-time work can be added fairly. Active projects are prospects; completed projects are won. Dates are whole days in your time zone, and the end date is included.",
     dataUsed: [
       "Lead records with their current status",
       "Project records with status and dollar values",
