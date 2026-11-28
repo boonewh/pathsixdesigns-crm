@@ -123,7 +123,8 @@ export function RevenueReports({ startDate, endDate }: Props) {
           </div>
           <p className="text-xs text-gray-500 mb-4">
             MRR and ARR are what active subscriptions brought in on {subIncome.as_of}: the last of your
-            selected dates, or today.
+            selected dates, or today. For a past day this is an estimate: it uses each
+            subscription&apos;s current price and billing cycle.
             {subIncome.new_in_period && (
               <> In the selected dates, {subIncome.new_in_period.count} new{" "}
                 {subIncome.new_in_period.count === 1 ? "subscription" : "subscriptions"} started, adding{" "}
@@ -372,7 +373,6 @@ export function RevenueReports({ startDate, endDate }: Props) {
                 <tr>
                   <th className="px-4 py-2 text-left font-medium text-gray-500">Status</th>
                   <th className="px-4 py-2 text-right font-medium text-gray-500">Projects</th>
-                  <th className="px-4 py-2 text-right font-medium text-gray-500">Raw Value</th>
                   <th className="px-4 py-2 text-right font-medium text-gray-500">Annualized</th>
                   <th className="px-4 py-2 text-right font-medium text-gray-500">Weighted</th>
                   <th className="px-4 py-2 text-right font-medium text-gray-500">Types</th>
@@ -391,7 +391,6 @@ export function RevenueReports({ startDate, endDate }: Props) {
                       <span className="text-xs text-gray-400 ml-2">({(p.weight * 100).toFixed(0)}%)</span>
                     </td>
                     <td className="px-4 py-2 text-right text-gray-600">{p.count}</td>
-                    <td className="px-4 py-2 text-right text-gray-600">{fmt(p.total_value)}</td>
                     <td className="px-4 py-2 text-right text-gray-700">{fmt(p.annualized_value)}</td>
                     <td className="px-4 py-2 text-right font-semibold" style={{ color: STATUS_COLORS[p.status] || "#6b7280" }}>
                       {fmt(p.weighted_value)}
@@ -400,7 +399,8 @@ export function RevenueReports({ startDate, endDate }: Props) {
                       <div className="flex flex-col items-end gap-0.5">
                         {Object.entries(p.by_type).map(([vt, vdata]) => (
                           <span key={vt} className="text-xs text-gray-400">
-                            {VALUE_TYPE_LABELS[vt] || vt}: {vdata.count}
+                            {VALUE_TYPE_LABELS[vt] || vt}: {vdata.count} · {fmt(vdata.total_value)}
+                            {vt === "monthly" ? "/mo" : vt === "yearly" ? "/yr" : ""}
                           </span>
                         ))}
                       </div>

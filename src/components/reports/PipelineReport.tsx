@@ -95,7 +95,8 @@ export function PipelineReport({ startDate, endDate }: Props) {
             <span className="text-sm text-gray-500">{totalLeads} total leads</span>
           </div>
           <p className="text-xs text-gray-500 mb-3">
-            Leads created in the selected dates, by their current status. Converted leads count as won.
+            Leads created in the selected dates, by their current status. Converted leads are included
+            (they normally show as won).
           </p>
 
           <ResponsiveContainer width="100%" height={220}>

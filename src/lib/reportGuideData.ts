@@ -76,7 +76,7 @@ export function getReportGuides(clientLabel: string): Record<string, ReportGuide
       "How long it typically takes to close a deal",
       "Individual team member performance (admin view)"
     ],
-    howItWorks: `The system counts all leads created in your selected time period, then calculates what percentage reached 'won' status — either manually or by using the Convert to ${clientLabel} button. It also tracks the average number of days between lead creation and conversion. Leads that were converted to ${client}s are included in this count even after they are removed from the leads list.`,
+    howItWorks: `The system counts all leads created in your selected time period, then calculates what percentage became a ${client} through the Convert to ${clientLabel} button. A lead only marked 'won' without a ${client} is not counted as converted. The time to convert runs from the lead's creation to the day its ${client} was made. It also tracks the average number of days between lead creation and conversion. Leads that were converted to ${client}s are included in this count even after they are removed from the leads list.`,
     dataUsed: [
       "Total leads created",
       "Number of converted leads",
@@ -137,7 +137,7 @@ export function getReportGuides(clientLabel: string): Record<string, ReportGuide
       "A dated list of the records and actions behind the totals",
       "Historical activity for active and inactive team members"
     ],
-    howItWorks: "Activity is credited to the person who performed it, not the current assignee. Apply a date range or Last 7 days, then select a salesperson to inspect their work. All report dates use UTC and include the entire end date. Clear returns to all recorded history.",
+    howItWorks: "Activity is credited to the person who performed it, not the current assignee. Apply a date range or Last 7 days, then select a salesperson to inspect their work. Report dates are whole days in your own time zone and include the entire end date. Clear returns to all recorded history.",
     dataUsed: [
       "Record creators and creation timestamps",
       "Saved activity logs with the person who performed each action",
