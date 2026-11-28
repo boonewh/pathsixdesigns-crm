@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Interaction } from "@/types";
 import { apiFetch } from "@/lib/api";
+import { INTERACTION_TYPES, INTERACTION_TYPE_LABELS } from "@/schemas/interactionSchemas";
 
 interface CompleteInteractionModalProps {
   interaction: Interaction;
@@ -25,6 +26,7 @@ export default function CompleteInteractionModal({
   const [nextDate, setNextDate] = useState("");
   const [nextTime, setNextTime] = useState("09:00");
   const [nextSummary, setNextSummary] = useState("");
+  const [nextType, setNextType] = useState("");
   const [dateError, setDateError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -97,6 +99,7 @@ export default function CompleteInteractionModal({
             contact_date: new Date().toISOString().slice(0, 19),
             summary: nextSummary.trim() || "Follow-up",
             follow_up: combineDateTime(nextDate, nextTime),
+            ...(nextType ? { interaction_type: nextType } : {}),
             ...(interaction.contact_person ? { contact_person: interaction.contact_person } : {}),
             ...(interaction.email ? { email: interaction.email } : {}),
             ...(interaction.phone ? { phone: interaction.phone } : {}),
@@ -199,6 +202,17 @@ export default function CompleteInteractionModal({
                 onChange={(e) => setNextSummary(e.target.value)}
                 className="w-full border rounded px-2 py-1.5 text-sm"
               />
+              <select
+                aria-label="Type of the next follow-up"
+                value={nextType}
+                onChange={(e) => setNextType(e.target.value)}
+                className="w-full border rounded px-2 py-1.5 text-sm"
+              >
+                <option value="">Type: not specified</option>
+                {INTERACTION_TYPES.map((type) => (
+                  <option key={type} value={type}>{INTERACTION_TYPE_LABELS[type]}</option>
+                ))}
+              </select>
             </div>
           )}
         </div>
