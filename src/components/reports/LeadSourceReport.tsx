@@ -16,23 +16,21 @@ export function LeadSourceReport({ startDate, endDate }: Props) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    loadData();
+    // Ignore a response that a newer date range has replaced.
+    let active = true;
+    setLoading(true);
+    setError("");
+    reportService.getLeadSource({ start_date: startDate, end_date: endDate })
+      .then((result) => { if (active) setData(result || []); })
+      .catch((err) => {
+        if (!active) return;
+        setError("Failed to load lead source data");
+        console.error(err);
+        setData([]);
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [startDate, endDate]);
-
-  const loadData = async () => {
-    try {
-      setLoading(true);
-      setError("");
-      const sources = await reportService.getLeadSource({ start_date: startDate, end_date: endDate });
-      setData(sources || []);
-    } catch (err) {
-      setError("Failed to load lead source data");
-      console.error(err);
-      setData([]);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   if (loading) return <div className="p-6 text-center text-gray-500">Loading sources...</div>;
   if (error) return <div className="p-6 text-center text-red-600">{error}</div>;
@@ -62,7 +60,8 @@ export function LeadSourceReport({ startDate, endDate }: Props) {
       </div>
 
       <p className="mb-4 text-sm text-gray-600">
-        {totalLeads.toLocaleString()} {totalLeads === 1 ? "lead" : "leads"} total
+        {totalLeads.toLocaleString()} {totalLeads === 1 ? "lead" : "leads"} created in the selected dates.
+        Converted means a client was made from the lead.
       </p>
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] items-start gap-6">

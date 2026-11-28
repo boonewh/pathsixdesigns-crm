@@ -21,7 +21,7 @@ export function getReportGuides(clientLabel: string): Record<string, ReportGuide
       "Active projects and their total dollar values",
       "Overall health of your sales funnel"
     ],
-    howItWorks: "This report looks at all your leads and groups them by their current status. It also shows your projects grouped by status (active, completed, lost) along with the total value in each category. Status names may vary depending on your CRM configuration.",
+    howItWorks: "This report takes the leads and projects created in the dates you choose and groups them by their current status. Converted leads are included under their current stage (normally won). Project totals are annualized: a monthly amount counts 12 times, so monthly, yearly and one-time work can be added fairly. Active projects are prospects; completed projects are won. Dates are whole days in your time zone, and the end date is included.",
     dataUsed: [
       "Lead records with their current status",
       "Project records with status and dollar values",
@@ -76,7 +76,7 @@ export function getReportGuides(clientLabel: string): Record<string, ReportGuide
       "How long it typically takes to close a deal",
       "Individual team member performance (admin view)"
     ],
-    howItWorks: `The system counts all leads created in your selected time period, then calculates what percentage reached 'won' status — either manually or by using the Convert to ${clientLabel} button. It also tracks the average number of days between lead creation and conversion. Leads that were converted to ${client}s are included in this count even after they are removed from the leads list.`,
+    howItWorks: `The system counts all leads created in your selected time period, then calculates what percentage became a ${client} using the Convert to ${clientLabel} button. A lead only marked 'won' without a ${client} is not counted as converted. The time to convert runs from the lead's creation to the day its ${client} was made. It also tracks the average number of days between lead creation and conversion. Leads that were converted to ${client}s are included in this count even after they are removed from the leads list.`,
     dataUsed: [
       "Total leads created",
       "Number of converted leads",
@@ -106,7 +106,7 @@ export function getReportGuides(clientLabel: string): Record<string, ReportGuide
       "Predicted future revenue based on your current pipeline",
       "Monthly and annual recurring revenue from subscriptions (if enabled)"
     ],
-    howItWorks: `Revenue is tracked in two separate buckets that are never double-counted. Project revenue comes from projects linked to ${client}s — completed projects count as earned, active projects count as pipeline. Subscription revenue (if your plan includes it) comes from recurring billing records on ${client}s and shows MRR and ARR separately. For forecasting, probability weights are applied by status: active projects at 30%, completed at 100%, lost at 0%.`,
+    howItWorks: `Revenue is tracked in two separate buckets that are never double-counted. Project revenue comes from projects linked to ${client}s — completed projects count as earned, active projects count as pipeline (prospects). All project amounts are annualized: a monthly amount counts 12 times. Subscription revenue (if your plan includes it) comes from recurring billing records on ${client}s; MRR and ARR show what active subscriptions brought in on the last of your chosen dates (or today), and the chosen dates add a "new in this period" figure. The forecast is a snapshot of current projects and ignores the dates: active projects at 30%, completed at 100%, pending, cancelled and lost at 0%. Deleted records and records under a deleted ${client} are left out of current figures.`,
     dataUsed: [
       `All projects linked to each ${client}`,
       "Project values, statuses, and billing types (one-time, monthly, yearly)",
@@ -137,7 +137,7 @@ export function getReportGuides(clientLabel: string): Record<string, ReportGuide
       "A dated list of the records and actions behind the totals",
       "Historical activity for active and inactive team members"
     ],
-    howItWorks: "Activity is credited to the person who performed it, not the current assignee. Apply a date range or Last 7 days, then select a salesperson to inspect their work. All report dates use UTC and include the entire end date. Clear returns to all recorded history.",
+    howItWorks: "Activity is credited to the person who performed it, not the current assignee. Apply a date range or Last 7 days, then select a salesperson to inspect their work. Report dates are whole days in your own time zone and include the entire end date. Clear returns to all recorded history.",
     dataUsed: [
       "Record creators and creation timestamps",
       "Saved activity logs with the person who performed each action",

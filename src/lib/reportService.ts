@@ -9,13 +9,24 @@ export interface LeadPipelineItem {
 export interface ProjectPipelineItem {
   status: string;
   count: number;
+  /** Raw amounts added as entered; use annualized_value for totals. */
   total_value: number;
+  /** Monthly x 12; yearly and one-time as entered. */
+  annualized_value: number;
   by_value_type: Record<string, { count: number; total_value: number }>;
+}
+
+/** The whole days the backend used, in the viewer's time zone (both ends included). */
+export interface ReportRange {
+  start_date: string | null;
+  end_date: string | null;
+  timezone: string;
 }
 
 export interface PipelineResponse {
   leads: LeadPipelineItem[];
   projects: ProjectPipelineItem[];
+  range?: ReportRange;
 }
 
 // ── Lead Source ───────────────────────────────────────────────────────────────
@@ -59,7 +70,9 @@ export interface RevenueByClientItem {
   client_id: number;
   client_name: string;
   project_count: number;
+  /** Annualized values. Active = still a prospect; pending = not started. */
   won_value: number;
+  active_value: number;
   pending_value: number;
   total_value: number;
   value_type_breakdown: ValueTypeBreakdown;
@@ -141,6 +154,7 @@ export interface RevenueForecastResponse {
   mrr_from_projects: number;
   arr_from_projects: number;
   lead_pipeline: LeadPipelineItem[];
+  weights: Record<string, number>;
 }
 
 // ── Subscriptions ─────────────────────────────────────────────────────────────
@@ -162,6 +176,10 @@ export interface SubscriptionIncomeResponse {
   monthly_revenue: number;
   yearly_revenue: number;
   by_client: SubscriptionClientBreakdown[];
+  /** Subscriptions that started in the chosen range; null without a range. */
+  new_in_period: { count: number; mrr: number } | null;
+  /** The day MRR and ARR describe: the range's end day, or today (YYYY-MM-DD). */
+  as_of: string;
 }
 
 export interface UpcomingRenewal {
@@ -171,6 +189,7 @@ export interface UpcomingRenewal {
   plan_name: string;
   price: number;
   billing_cycle: string;
+  /** Calendar date, YYYY-MM-DD. */
   renewal_date: string;
   days_until_renewal: number;
 }
@@ -189,6 +208,16 @@ export interface ReportFilters {
   status?: string;
   limit?: number;
   days?: number;
+  cycle?: "all" | "monthly" | "yearly";
+}
+
+/** The viewer's IANA time zone, so date ranges and "today" match their calendar. */
+export function viewerTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    return "UTC";
+  }
 }
 
 // ── Service ───────────────────────────────────────────────────────────────────
@@ -205,6 +234,8 @@ class ReportService {
     if (filters.status) params.append("status", filters.status);
     if (filters.limit) params.append("limit", filters.limit.toString());
     if (filters.days) params.append("days", filters.days.toString());
+    if (filters.cycle) params.append("cycle", filters.cycle);
+    params.append("tz", viewerTimeZone());
 
     const queryString = params.toString();
     const url = queryString ? `/reports/${endpoint}${endpoint.includes("?") ? "&" : "?"}${queryString}` : `/reports/${endpoint}`;

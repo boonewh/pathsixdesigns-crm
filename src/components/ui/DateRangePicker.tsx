@@ -55,10 +55,13 @@ export function DateRangePicker({
         </button>
 
         <button className="border border-gray-300 px-4 py-2 rounded-md text-sm" onClick={() => {
+          // Local calendar days: reports read dates in the viewer's own time zone.
+          const localDay = (d: Date) =>
+            `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
           const today = new Date();
-          const end = today.toISOString().slice(0, 10);
-          today.setUTCDate(today.getUTCDate() - 6);
-          const start = today.toISOString().slice(0, 10);
+          const end = localDay(today);
+          today.setDate(today.getDate() - 6);
+          const start = localDay(today);
           onStartDateChange(start);
           onEndDateChange(end);
           onApply(start, end);
