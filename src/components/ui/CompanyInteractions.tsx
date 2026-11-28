@@ -3,6 +3,7 @@ import { CalendarPlus, MoreVertical } from "lucide-react";
 import { Interaction } from "@/types";
 import { apiFetch } from "@/lib/api";
 import InteractionForm from "@/components/ui/InteractionsForm";
+import { INTERACTION_TYPE_LABELS } from "@/schemas/interactionSchemas";
 import InteractionModal from "@/components/ui/InteractionModal";
 import CompleteInteractionModal from "@/components/ui/CompleteInteractionModal";
 import PaginationControls from "@/components/ui/PaginationControls";
@@ -260,6 +261,12 @@ const [openMenuId, setOpenMenuId] = useState<number | null>(null);
                   </strong>
                 </p>
 
+                {i.interaction_type && (
+                  <span className="inline-block mt-1 mr-1 text-xs bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full">
+                    {INTERACTION_TYPE_LABELS[i.interaction_type]}
+                  </span>
+                )}
+
                 {i.summary && (
                   <p className="text-sm font-medium text-gray-800 mt-1">{i.summary}</p>
                 )}
@@ -308,6 +315,7 @@ const [openMenuId, setOpenMenuId] = useState<number | null>(null);
                             notes: i.notes ?? "",
                             follow_up: i.follow_up ?? undefined,
                             followup_status: (i.followup_status as "pending" | "contacted" | "rescheduled" | "completed") ?? "pending",
+                            interaction_type: i.interaction_type ?? "",
                           });
                           setShowForm(true);
                           setEditingId(i.id);
