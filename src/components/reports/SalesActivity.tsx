@@ -1,6 +1,6 @@
 import { useCRMConfig } from "@/config/crmConfig";
 import { useEffect, useState } from "react";
-import { reportService, SalesActivityResponse, SalesActivityUser } from "@/lib/reportService";
+import { reportService, SalesActivityResponse, SalesActivityUser, viewerTimeZone } from "@/lib/reportService";
 
 type Props = { startDate?: string; endDate?: string };
 
@@ -42,7 +42,7 @@ function SalesActivity({ startDate, endDate }: Props) {
     <div className="bg-white rounded-lg border p-6 space-y-3">
       <h2 className="text-lg font-semibold">Sales team activity</h2>
       <p className="text-sm text-gray-600">Work performed by each person, regardless of assignment. Includes inactive team members.</p>
-      <p className="text-sm font-medium">Applied dates (UTC): {startDate || "Beginning of history"} through {endDate || "Present"}. End date includes the full day.</p>
+      <p className="text-sm font-medium">Applied dates ({viewerTimeZone()}): {startDate || "Beginning of history"} through {endDate || "Present"}. End date includes the full day.</p>
       <label htmlFor="activity-salesperson" className="block text-sm font-medium">Salesperson</label>
         <select id="activity-salesperson" className="block mt-1 border rounded-md p-2 w-full sm:w-80" value={userId}
           onChange={(event) => { setUserId(event.target.value); setPage(1); }}>
@@ -76,9 +76,9 @@ function SalesActivity({ startDate, endDate }: Props) {
           <h3 className="font-semibold">Activity details · {data.total} recorded events</h3>
           {data.unattributed_total > 0 && <p className="text-sm text-amber-800">{data.unattributed_total} historical events have no recorded author and are excluded from salesperson totals.</p>}
           <div className="overflow-x-auto"><table className="min-w-full text-sm">
-            <thead className="bg-gray-50"><tr>{["When (UTC)", "Salesperson", "Action", "Record type", "Record"].map((label) => <th scope="col" key={label} className="p-3 text-left">{label}</th>)}</tr></thead>
+            <thead className="bg-gray-50"><tr>{["When", "Salesperson", "Action", "Record type", "Record"].map((label) => <th scope="col" key={label} className="p-3 text-left">{label}</th>)}</tr></thead>
             <tbody className="divide-y divide-gray-200">{data.events.map((event) => <tr key={`${event.source}:${event.entity_type}:${event.event_id}`}>
-              <td className="p-3 whitespace-nowrap">{event.occurred_at ? new Date(event.occurred_at).toLocaleString(undefined, { timeZone: "UTC" }) : "Date not recorded"}</td>
+              <td className="p-3 whitespace-nowrap">{event.occurred_at ? new Date(event.occurred_at).toLocaleString() : "Date not recorded"}</td>
               <td className="p-3">{event.email}</td>
               <td className="p-3 capitalize">{event.action}{event.source === "latest_edit" && <span className="block text-xs text-gray-500">Latest historical edit only</span>}</td>
               <td className="p-3 capitalize">{entityLabel(event.entity_type)}</td>

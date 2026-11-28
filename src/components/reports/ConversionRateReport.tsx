@@ -13,23 +13,21 @@ export function ConversionRateReport({ startDate, endDate }: Props) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    loadData();
+    // Ignore a response that a newer date range has replaced.
+    let active = true;
+    setLoading(true);
+    setError("");
+    reportService.getConversionRate({ start_date: startDate, end_date: endDate })
+      .then((result) => { if (active) setData(result); })
+      .catch((err) => {
+        if (!active) return;
+        setError("Failed to load conversion rate data");
+        console.error(err);
+        setData(null);
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [startDate, endDate]);
-
-  const loadData = async () => {
-    try {
-      setLoading(true);
-      setError("");
-      const result = await reportService.getConversionRate({ start_date: startDate, end_date: endDate });
-      setData(result);
-    } catch (err) {
-      setError("Failed to load conversion rate data");
-      console.error(err);
-      setData(null);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   if (loading) return <div className="p-6 text-center text-gray-500">Loading conversion rates...</div>;
   if (error) return <div className="p-6 text-center text-red-600">{error}</div>;
@@ -49,10 +47,14 @@ export function ConversionRateReport({ startDate, endDate }: Props) {
 
   return (
     <div className="bg-white rounded-lg border p-6">
-      <div className="flex items-center gap-2 mb-6">
+      <div className="flex items-center gap-2 mb-2">
         <Activity className="h-5 w-5 text-green-600" />
         <h2 className="text-lg font-semibold">Conversion Rate</h2>
       </div>
+      <p className="text-xs text-gray-500 mb-6">
+        Of the leads created in the selected dates, how many became a client. A lead marked won without
+        a client is not counted as converted.
+      </p>
 
       {/* Overall stat cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">

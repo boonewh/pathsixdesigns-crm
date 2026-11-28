@@ -16,8 +16,18 @@ const LEAD_STATUS_COLORS: Record<string, string> = {
 
 const PROJECT_STATUS_COLORS: Record<string, string> = {
   active: "#f59e0b",
+  pending: "#6366f1",
   completed: "#10b981",
+  cancelled: "#9ca3af",
   lost: "#ef4444",
+};
+
+const PROJECT_STATUS_LABELS: Record<string, string> = {
+  active: "Active (prospect)",
+  pending: "Pending",
+  completed: "Completed (won)",
+  cancelled: "Cancelled",
+  lost: "Lost",
 };
 
 const VALUE_TYPE_LABELS: Record<string, string> = {
@@ -43,23 +53,21 @@ export function PipelineReport({ startDate, endDate }: Props) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    loadData();
+    // Ignore a response that a newer date range has replaced.
+    let active = true;
+    setLoading(true);
+    setError("");
+    reportService.getPipeline({ start_date: startDate, end_date: endDate })
+      .then((result) => { if (active) setData(result); })
+      .catch((err) => {
+        if (!active) return;
+        setError("Failed to load pipeline data");
+        console.error(err);
+        setData(null);
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [startDate, endDate]);
-
-  const loadData = async () => {
-    try {
-      setLoading(true);
-      setError("");
-      const result = await reportService.getPipeline({ start_date: startDate, end_date: endDate });
-      setData(result);
-    } catch (err) {
-      setError("Failed to load pipeline data");
-      console.error(err);
-      setData(null);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   if (loading) return <div className="p-6 text-center text-gray-500">Loading pipeline...</div>;
   if (error) return <div className="p-6 text-center text-red-600">{error}</div>;
@@ -72,7 +80,7 @@ export function PipelineReport({ startDate, endDate }: Props) {
   }
 
   const totalLeads = data.leads.reduce((sum, l) => sum + l.count, 0);
-  const totalProjectValue = data.projects.reduce((sum, p) => sum + p.total_value, 0);
+  const totalProjectValue = data.projects.reduce((sum, p) => sum + p.annualized_value, 0);
 
   return (
     <div className="space-y-6">
@@ -86,6 +94,9 @@ export function PipelineReport({ startDate, endDate }: Props) {
             </div>
             <span className="text-sm text-gray-500">{totalLeads} total leads</span>
           </div>
+          <p className="text-xs text-gray-500 mb-3">
+            Leads created in the selected dates, by their current status. Converted leads count as won.
+          </p>
 
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={data.leads}>
@@ -129,9 +140,13 @@ export function PipelineReport({ startDate, endDate }: Props) {
               <h2 className="text-lg font-semibold">Project Pipeline</h2>
             </div>
             <span className="text-sm text-gray-500">
-              Total: ${totalProjectValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+              Total: ${totalProjectValue.toLocaleString(undefined, { maximumFractionDigits: 0 })} annualized
             </span>
           </div>
+          <p className="text-xs text-gray-500 mb-3">
+            Projects created in the selected dates, by their current status. Monthly values count 12 times
+            in the annualized totals; the breakdown shows amounts as entered.
+          </p>
 
           <div className="grid sm:grid-cols-3 gap-4 mb-6">
             {data.projects.map((proj) => {
@@ -149,12 +164,13 @@ export function PipelineReport({ startDate, endDate }: Props) {
                       className="font-semibold capitalize text-sm"
                       style={{ color: PROJECT_STATUS_COLORS[proj.status] || "#6b7280" }}
                     >
-                      {proj.status}
+                      {PROJECT_STATUS_LABELS[proj.status] || proj.status}
                     </span>
                     <span className="text-sm text-gray-500">{proj.count} projects</span>
                   </div>
                   <div className="text-xl font-bold text-gray-900 mb-3">
-                    ${proj.total_value.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                    ${proj.annualized_value.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                    <span className="text-xs font-normal text-gray-400 ml-1">/yr</span>
                   </div>
 
                   {typeEntries.length > 0 && (
