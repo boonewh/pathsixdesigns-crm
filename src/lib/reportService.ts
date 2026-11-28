@@ -178,6 +178,7 @@ export interface SubscriptionIncomeResponse {
   by_client: SubscriptionClientBreakdown[];
   /** Subscriptions that started in the chosen range; null without a range. */
   new_in_period: { count: number; mrr: number } | null;
+  /** The day MRR and ARR describe: the range's end day, or today (YYYY-MM-DD). */
   as_of: string;
 }
 

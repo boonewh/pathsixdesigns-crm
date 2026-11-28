@@ -118,11 +118,12 @@ export function RevenueReports({ startDate, endDate }: Props) {
             <CreditCard className="h-5 w-5 text-blue-600" />
             <h2 className="text-lg font-semibold">Subscription Revenue</h2>
             <span className="text-xs text-gray-400 ml-auto">
-              {subIncome.active_subscriptions} active subscriptions today
+              {subIncome.active_subscriptions} active on {subIncome.as_of}
             </span>
           </div>
           <p className="text-xs text-gray-500 mb-4">
-            MRR and ARR are what active subscriptions bring in right now; the dates don&apos;t change them.
+            MRR and ARR are what active subscriptions brought in on {subIncome.as_of}: the last of your
+            selected dates, or today.
             {subIncome.new_in_period && (
               <> In the selected dates, {subIncome.new_in_period.count} new{" "}
                 {subIncome.new_in_period.count === 1 ? "subscription" : "subscriptions"} started, adding{" "}
