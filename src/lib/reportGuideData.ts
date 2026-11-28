@@ -76,7 +76,7 @@ export function getReportGuides(clientLabel: string): Record<string, ReportGuide
       "How long it typically takes to close a deal",
       "Individual team member performance (admin view)"
     ],
-    howItWorks: `The system counts all leads created in your selected time period, then calculates what percentage became a ${client} through the Convert to ${clientLabel} button. A lead only marked 'won' without a ${client} is not counted as converted. The time to convert runs from the lead's creation to the day its ${client} was made. It also tracks the average number of days between lead creation and conversion. Leads that were converted to ${client}s are included in this count even after they are removed from the leads list.`,
+    howItWorks: `The system counts all leads created in your selected time period, then calculates what percentage became a ${client} using the Convert to ${clientLabel} button. A lead only marked 'won' without a ${client} is not counted as converted. The time to convert runs from the lead's creation to the day its ${client} was made. It also tracks the average number of days between lead creation and conversion. Leads that were converted to ${client}s are included in this count even after they are removed from the leads list.`,
     dataUsed: [
       "Total leads created",
       "Number of converted leads",
