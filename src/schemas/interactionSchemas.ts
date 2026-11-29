@@ -16,6 +16,17 @@ const optionalDatetime = z
     "Invalid date/time"
   );
 
+// Optional kind of contact; "" means not recorded (the API stores it as blank).
+export const INTERACTION_TYPES = ["call", "meeting", "email", "text", "other"] as const;
+export const INTERACTION_TYPE_LABELS: Record<(typeof INTERACTION_TYPES)[number], string> = {
+  call: "Call",
+  meeting: "Meeting",
+  email: "Email",
+  text: "Text",
+  other: "Other",
+};
+const interactionType = z.enum(INTERACTION_TYPES).optional().or(z.literal(""));
+
 // Interaction Create Schema (POST /api/interactions)
 export const interactionCreateSchema = z.object({
   // Required fields
@@ -35,6 +46,7 @@ export const interactionCreateSchema = z.object({
   email: z.string().email("Invalid email format").max(255).optional().or(z.literal("")),
   phone: z.string().max(20).optional(),
   followup_status: z.enum(["pending", "completed", "contacted", "rescheduled"]).optional(),
+  interaction_type: interactionType,
 });
 
 // Interaction Update Schema (PUT /api/interactions/{id})
@@ -51,6 +63,7 @@ export const interactionUpdateSchema = z.object({
   email: z.string().email().max(255).optional().or(z.literal("")),
   phone: z.string().max(20).optional(),
   followup_status: z.enum(["pending", "completed", "contacted", "rescheduled"]).optional(),
+  interaction_type: interactionType,
 });
 
 // TypeScript types

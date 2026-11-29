@@ -5,6 +5,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { isBefore, isToday, parseISO } from "date-fns";
 import PaginationControls from "@/components/ui/PaginationControls";
 import { usePagination } from "@/hooks/usePreferences";
+import { INTERACTION_TYPE_LABELS } from "@/schemas/interactionSchemas";
 
 interface AdminInteraction {
   id: number;
@@ -19,6 +20,7 @@ interface AdminInteraction {
   lead_name?: string;
   project_name?: string;
   followup_status?: string;
+  interaction_type?: keyof typeof INTERACTION_TYPE_LABELS | null;
   profile_link?: string;
   assigned_to_name?: string;
   created_by_name?: string;
@@ -76,7 +78,14 @@ function InteractionTable({ title, interactions, loading }: { title: string; int
                   </Link>
                 </td>
                 <td className="px-4 py-3 text-sm">{i.contact_person?.trim() || "—"}</td>
-                <td className="px-4 py-3 text-sm">{i.summary}</td>
+                <td className="px-4 py-3 text-sm">
+                  {i.interaction_type && (
+                    <span className="mr-1 text-xs bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full">
+                      {INTERACTION_TYPE_LABELS[i.interaction_type]}
+                    </span>
+                  )}
+                  {i.summary}
+                </td>
                 <td className="px-4 py-3 text-sm">{i.outcome || "—"}</td>
                 <td className="px-4 py-3 text-sm">
                   {i.follow_up ? new Date(i.follow_up).toLocaleDateString() : "—"}

@@ -1,6 +1,12 @@
 import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { interactionCreateSchema, interactionUpdateSchema, type InteractionCreateInput } from "@/schemas/interactionSchemas";
+import {
+  interactionCreateSchema,
+  interactionUpdateSchema,
+  INTERACTION_TYPES,
+  INTERACTION_TYPE_LABELS,
+  type InteractionCreateInput,
+} from "@/schemas/interactionSchemas";
 
 type InteractionFormProps = {
   onSubmit: (data: InteractionCreateInput) => Promise<void>;
@@ -43,6 +49,7 @@ export default function InteractionForm(props: InteractionFormProps) {
       email: "",
       phone: "",
       followup_status: "pending",
+      interaction_type: "",
       ...defaultValues,
     },
   });
@@ -77,6 +84,20 @@ export default function InteractionForm(props: InteractionFormProps) {
       {errors.contact_date && (
         <p className="text-sm text-red-600 mt-1">{errors.contact_date.message}</p>
       )}
+
+      <div>
+        <label htmlFor="interaction-type" className="block text-sm font-medium text-gray-700 mb-1">Type</label>
+        <select
+          id="interaction-type"
+          {...register("interaction_type")}
+          className="w-full border rounded px-2 py-1 text-sm"
+        >
+          <option value="">Not specified</option>
+          {INTERACTION_TYPES.map((type) => (
+            <option key={type} value={type}>{INTERACTION_TYPE_LABELS[type]}</option>
+          ))}
+        </select>
+      </div>
 
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>

@@ -61,6 +61,7 @@ export type Interaction = {
   secondary_phone_label?: "work" | "mobile";
   profile_link?: string;
   followup_status?: "pending" | "completed";
+  interaction_type?: "call" | "meeting" | "email" | "text" | "other" | null;
 };
 
 export type InteractionFormData = {
