@@ -31,6 +31,16 @@ type ContactOption = {
   phone_label?: "work" | "mobile" | "home";
 };
 
+// The client or lead details the form copies its person from.
+type ParentDetails = {
+  contact_person?: string;
+  contact_title?: string;
+  email?: string;
+  phone?: string;
+  phone_label?: ContactOption["phone_label"];
+  contacts?: unknown[];
+};
+
 // Project status options - matches backend constants
 const STATUS_OPTIONS = PROJECT_STATUSES;
 
@@ -193,7 +203,7 @@ export default function ProjectForm({ form, setForm, clients, leads, onSave, onC
                 setLoadingParent(Boolean(clientId));
 
                 if (clientId) {
-                  let data: any;
+                  let data: ParentDetails;
                   try {
                     const res = await apiFetch(`/clients/${clientId}`);
                     data = await res.json();
@@ -271,7 +281,7 @@ export default function ProjectForm({ form, setForm, clients, leads, onSave, onC
                 setLoadingParent(Boolean(leadId));
 
                 if (leadId) {
-                  let data: any;
+                  let data: ParentDetails;
                   try {
                     const res = await apiFetch(`/leads/${leadId}`);
                     data = await res.json();
