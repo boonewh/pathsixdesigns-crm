@@ -17,6 +17,7 @@ import {
   Upload,
   Trash,
   Archive,
+  ClipboardList,
   BarChart3,
 } from "lucide-react";
 
@@ -66,6 +67,7 @@ function SidebarContent({
     {
       section: "Insights",
       items: [
+        { label: "My Reports", path: "/my-reports", icon: ClipboardList },
         ...(isAdmin ? [{ label: "Reports", path: "/reports", icon: BarChart3 }] : []),
         { label: "Files", path: "/vault", icon: Archive },
       ],

@@ -5,7 +5,7 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "tsc -b",
-    "test:security": "node --test tests/security-helpers.test.mjs",
+    "test:security": "node --test tests/security-helpers.test.mjs tests/my-reports-format.test.mjs",
     "test:e2e": "playwright test --workers=1"
   },
   "dependencies": {

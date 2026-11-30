@@ -185,6 +185,75 @@ export function getReportGuides(clientLabel: string): Record<string, ReportGuide
       "Conversion rate trends",
       "Source performance anomalies"
     ]
+  },
+
+  myActivity: {
+    id: "myActivity",
+    title: "My Activity",
+    whatItShows: [
+      `Leads, ${client}s, projects and interactions you entered, and your edits`,
+      "Follow-up outcomes, stage moves, conversions and project outcomes",
+      "A day-by-day count and the list of recorded events"
+    ],
+    howItWorks: "Activity is credited to the person who performed it. Choose a start and end date (at most 366 days); both days are included, read in your own time zone. Project values are annualized and shown only for projects that are still yours. Stage moves and follow-up outcomes are recorded from the date shown as Tracked since.",
+    dataUsed: [
+      "Saved activity logs with the person who performed each action",
+      "Interaction types and follow-up changes",
+      "Lead and project status changes"
+    ],
+    bestUsedFor: [
+      "Reviewing your own week",
+      "Preparing for a one-to-one"
+    ],
+    whatToWatchFor: [
+      "Older interactions may have no recorded author and are not counted",
+      "Counts reflect recorded CRM work, not all work done outside the CRM"
+    ]
+  },
+
+  myPipeline: {
+    id: "myPipeline",
+    title: "My Pipeline",
+    whatItShows: [
+      "Your open leads by stage and open projects by status, right now",
+      "Status movement on your records in the chosen period",
+      "Stale open records and follow-ups that are due or overdue"
+    ],
+    howItWorks: `Records are yours when they are assigned to you, or unassigned and entered by you. Movement counts status changes in the chosen period on records that are yours now, by anyone; a lead counts as won only when it is converted to a ${client}. A record is stale when it has had no interaction for the number of days you choose (14 by default). Project values are annualized.`,
+    dataUsed: [
+      "Lead and project records you own, with their status and value",
+      "Status changes and conversions",
+      "Interactions and pending follow-ups"
+    ],
+    bestUsedFor: [
+      "Planning your day or week",
+      "Finding deals that need attention"
+    ],
+    whatToWatchFor: [
+      "Leads marked won but not converted are listed but not counted as wins",
+      "Follow-ups due cover today and the next 6 days"
+    ]
+  },
+
+  myCoverage: {
+    id: "myCoverage",
+    title: "My Coverage",
+    whatItShows: [
+      `How long since each of your ${client}s was last contacted`,
+      `Your quiet ${client}s, never contacted first and then the oldest contact`
+    ],
+    howItWorks: `Contact is the most recent interaction on the ${client} or on any of its projects. ${client.charAt(0).toUpperCase() + client.slice(1)}s contacted in the last 30 days are not listed. This report always shows right now; the date range does not apply.`,
+    dataUsed: [
+      `${client.charAt(0).toUpperCase() + client.slice(1)} records you own`,
+      "Interactions on those records and their projects"
+    ],
+    bestUsedFor: [
+      "Keeping in touch with every account",
+      "Spotting retention risks early"
+    ],
+    whatToWatchFor: [
+      "Contact made outside the CRM is not counted until it is logged"
+    ]
   }
 };
 
