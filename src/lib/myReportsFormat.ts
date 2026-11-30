@@ -24,6 +24,13 @@ export function myReportQuery(query: MyReportQuery): string {
   return params.toString();
 }
 
+/** A user id from the URL: a positive whole number, otherwise null (ignored). */
+export function parseUserIdParam(value: string | null | undefined): number | null {
+  if (!value || !/^\d{1,10}$/.test(value)) return null;
+  const id = Number(value);
+  return id >= 1 && id <= 2147483647 ? id : null;
+}
+
 /**
  * A readable message for a failed My reports request (status 0: no response).
  * `userSelected`: an admin asked for another user. `serverMessage`: the body's error text.

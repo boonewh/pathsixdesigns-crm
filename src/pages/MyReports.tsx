@@ -4,7 +4,7 @@ import { Activity, TrendingUp, Users, HelpCircle } from "lucide-react";
 import { useAuth } from "@/authContext";
 import { useCRMConfig } from "@/config/crmConfig";
 import { apiFetch } from "@/lib/api";
-import { lastSevenDays } from "@/lib/myReportsFormat";
+import { lastSevenDays, parseUserIdParam } from "@/lib/myReportsFormat";
 import { getReportGuides } from "@/lib/reportGuideData";
 import { DateRangePicker } from "@/components/ui/DateRangePicker";
 import ReportHelpModal from "@/components/reports/ReportHelpModal";
@@ -26,9 +26,13 @@ export default function MyReports() {
   const { user } = useAuth();
   const isAdmin = !!user?.roles.includes("admin");
   const [searchParams, setSearchParams] = useSearchParams();
-  // Only admins may view someone else; a rep's URL parameter is ignored.
-  const requested = searchParams.get("user_id");
-  const requestedId = isAdmin && requested && /^\d{1,10}$/.test(requested) ? Number(requested) : null;
+  // After a 403 for another user, the picker stays hidden for this page session;
+  // a reload re-reads roles through the /me refresh in authContext.
+  const [refused, setRefused] = useState(false);
+  // Only admins may view someone else; a rep's URL parameter is ignored. A deep
+  // link is not held back waiting for a role check: the server enforces access.
+  const canPick = isAdmin && !refused;
+  const requestedId = canPick ? parseUserIdParam(searchParams.get("user_id")) : null;
   const userId = requestedId !== null && requestedId !== user?.id ? requestedId : null;
 
   const [activeTab, setActiveTab] = useState<MyTab>("myActivity");
@@ -43,6 +47,7 @@ export default function MyReports() {
 
   // The server refused the selected user (e.g. this admin was demoted): go back to own reports.
   const handleForbidden = useCallback(() => {
+    setRefused(true);
     setRefusedNotice("You can only see your own reports.");
     setSearchParams({});
   }, [setSearchParams]);
@@ -78,7 +83,7 @@ export default function MyReports() {
             {userId === null ? "Your own work, pipeline and coverage." : `Viewing ${viewed?.email ?? `user #${userId}`}.`}
           </p>
         </div>
-        {isAdmin && (
+        {canPick && (
           <div>
             <label htmlFor="my-reports-viewing" className="block text-sm font-medium">Viewing</label>
             <select id="my-reports-viewing" className="block mt-1 border rounded-md p-2 w-full sm:w-80"

@@ -51,15 +51,9 @@ export function ReportLoading({ label }: { label: string }) {
   return <p role="status" className="p-6 text-center text-gray-500">{label}</p>;
 }
 
-/**
- * A record's name, linked to its page when the web app has one. Pass
- * `linkable={false}` for records that are likely gone (deleted, or a lead
- * trashed by conversion): their pages would not open, so show plain text.
- */
-export function RecordLink({ type, id, name, linkable = true }: {
-  type: string; id: number | null | undefined; name: string | null; linkable?: boolean;
-}) {
-  const path = linkable ? recordPath(type, id) : null;
+/** A live record's name, linked to its page when the web app has one. */
+export function RecordLink({ type, id, name }: { type: string; id: number | null | undefined; name: string | null }) {
+  const path = recordPath(type, id);
   const text = name || `#${id ?? "?"}`;
   return path ? <Link to={path} className="text-blue-600 hover:underline">{text}</Link> : <span>{text}</span>;
 }

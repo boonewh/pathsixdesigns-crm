@@ -94,10 +94,9 @@ export function MyPipelineReport({ startDate, endDate, userId, onForbidden }: Pr
             <tbody className="divide-y divide-gray-200">{data.movement.items.map((item, index) => (
               <tr key={`${item.record_type}:${item.record_id}:${item.direction}:${item.occurred_at}:${index}`}>
                 <td className="p-3 whitespace-nowrap">{formatDateTime(item.occurred_at)}</td>
-                {/* Stale, follow-up and coverage records are live and always linked. A converted
-                    lead is trashed by its conversion, so its "converted" line is plain text. */}
-                <td className="p-3"><RecordLink type={item.record_type} id={item.record_id} name={item.record_name}
-                  linkable={item.direction !== "converted"} />
+                {/* Historical rows are never linked: the record may since be trashed (a conversion
+                    trashes its lead). Stale, follow-up and coverage records are live and linked. */}
+                <td className="p-3">{item.record_name || `#${item.record_id}`}
                   <span className="block text-xs text-gray-500 capitalize">{item.record_type}</span></td>
                 <td className="p-3">{item.from ? `${statusLabel(item.from)} → ` : ""}{statusLabel(item.to)}</td>
                 <td className="p-3">{directionLabel(item.direction, item.record_type, clientLabel)}</td>

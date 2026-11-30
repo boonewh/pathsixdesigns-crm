@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { myReportQuery, myReportErrorMessage, lastSevenDays, activityRangeProblem, parseStaleDays,
   recordPath, statusLabel, interactionTypeLabel, directionLabel, valueNote,
-  wallClockParts, formatDateTime, formatDay } from '../src/lib/myReportsFormat.ts';
+  wallClockParts, formatDateTime, formatDay, parseUserIdParam } from '../src/lib/myReportsFormat.ts';
 
 test('query adds user_id only when an admin names someone', () => {
   assert.equal(myReportQuery({ start_date: '2026-01-01', end_date: '2026-01-07', tz: 'America/Chicago', page: 2 }),
@@ -72,4 +72,9 @@ test('wall-clock times are read as written, even in a daylight-saving gap', () =
   assert.equal(formatDay('2026-03-08T02:30:00'), expectedDay);
   assert.equal(formatDay('2026-03-08'), expectedDay);
   assert.equal(formatDay(null), 'Never');
+});
+
+test('user_id from the URL must be a positive whole number', () => {
+  assert.equal(parseUserIdParam('7'), 7);
+  for (const bad of ['0', '-3', 'abc', '1.5', '', null, undefined, '99999999999']) assert.equal(parseUserIdParam(bad), null);
 });

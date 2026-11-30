@@ -5,7 +5,7 @@ import { reportService, myReportFailure, isRefusedUser, MyActivityResponse, MyPr
 import {
   activityRangeProblem, formatDateTime, formatDay, formatMoney, interactionTypeLabel, statusLabel, valueNote,
 } from "@/lib/myReportsFormat";
-import { MyReportCard, RecordLink, ReportError, ReportLoading, StatTile } from "@/components/reports/MyReportParts";
+import { MyReportCard, ReportError, ReportLoading, StatTile } from "@/components/reports/MyReportParts";
 
 type Props = {
   startDate: string; endDate: string; userId: number | null; viewingSelf: boolean;
@@ -146,9 +146,8 @@ export function MyActivityReport({ startDate, endDate, userId, viewingSelf, onFo
               <td className="p-3 whitespace-nowrap">{formatDateTime(event.occurred_at)}</td>
               <td className="p-3 capitalize">{event.action}</td>
               <td className="p-3 capitalize">{entityLabel(event.entity_type)}</td>
-              {/* Deletion events are never linked: the record is in Deletes or gone. */}
-              <td className="p-3"><RecordLink type={event.entity_type} id={event.entity_id} linkable={event.action !== "deleted"}
-                name={event.record_name || `${entityLabel(event.entity_type)} #${event.entity_id}`} /></td>
+              {/* Historical rows are never linked: the record may since be deleted or converted. */}
+              <td className="p-3">{event.record_name || `${entityLabel(event.entity_type)} #${event.entity_id}`}</td>
             </tr>
           ))}</tbody>
         </table></div>
