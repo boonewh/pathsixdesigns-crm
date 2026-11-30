@@ -1,4 +1,5 @@
 import { apiFetch } from "@/lib/api";
+import { myReportErrorMessage, myReportQuery } from "@/lib/myReportsFormat";
 
 // ── Pipeline ─────────────────────────────────────────────────────────────────
 export interface LeadPipelineItem {
@@ -296,6 +297,52 @@ class ReportService {
   async getUpcomingRenewals(filters?: ReportFilters): Promise<UpcomingRenewalsResponse> {
     return this.fetchReport<UpcomingRenewalsResponse>("subscriptions/upcoming-renewals", filters);
   }
+
+  // ── My reports (any signed-in user; admins may pass user_id) ──────────────
+  private async fetchMyReport<T>(endpoint: string, params: MyReportParams, page?: number): Promise<T> {
+    const query = myReportQuery({
+      start_date: params.start_date,
+      end_date: params.end_date,
+      tz: viewerTimeZone(),
+      page,
+      stale_days: params.stale_days,
+      user_id: params.user_id,
+    });
+    // Errors are shown on the page, so no toast here.
+    const response = await apiFetch(`/reports/my/${endpoint}?${query}`, undefined, { showErrorToast: false });
+    if (!response.ok) {
+      throw new ReportRequestError(response.status, myReportErrorMessage(response.status));
+    }
+    return await response.json();
+  }
+
+  async getMyActivity(params: MyReportParams, page = 1): Promise<MyActivityResponse> {
+    return this.fetchMyReport<MyActivityResponse>("activity", params, page);
+  }
+
+  async getMyPipeline(params: MyReportParams): Promise<MyPipelineResponse> {
+    return this.fetchMyReport<MyPipelineResponse>("pipeline", params);
+  }
+
+  async getMyCoverage(params: MyReportParams): Promise<MyCoverageResponse> {
+    return this.fetchMyReport<MyCoverageResponse>("coverage", params);
+  }
+}
+
+/** A report request the server refused; `message` is ready to show. */
+export class ReportRequestError extends Error {
+  status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = "ReportRequestError";
+    this.status = status;
+  }
+}
+
+/** A message for any error thrown while loading a My report. */
+export function myReportFailure(error: unknown): string {
+  return error instanceof ReportRequestError ? error.message : myReportErrorMessage(0);
 }
 
 export const reportService = new ReportService();
@@ -311,4 +358,120 @@ export interface SalesActivityResponse {
     occurred_at: string | null; action: string; entity_type: string; entity_id: number;
     record_name: string | null }[];
   total: number; page: number; per_page: number; unattributed_total: number; timezone: string;
+}
+
+// ── My reports ────────────────────────────────────────────────────────────────
+export interface MyReportParams {
+  start_date?: string;
+  end_date?: string;
+  stale_days?: number;
+  /** Admins only: another user of the company. Omit for your own numbers. */
+  user_id?: number | null;
+}
+
+/** Whose numbers these are, and the time zone the days were read in. */
+export interface MyReportHeader {
+  user_id: number;
+  email: string;
+  timezone: string;
+}
+
+export type ActivityEvent = SalesActivityResponse["events"][number];
+
+export interface MyProjectOutcome {
+  count: number;
+  /** How many of `count` the person still owns; only those carry a value. */
+  valued_count: number;
+  annualized_value: number;
+}
+
+export interface MyStageMove {
+  field: string;
+  from: string | null;
+  to: string | null;
+  count: number;
+}
+
+export interface MyActivityResponse extends MyReportHeader {
+  /** When stage moves and follow-up outcomes started being recorded (ISO), or null. */
+  tracked_since: string | null;
+  range: ReportRange;
+  counts: {
+    leads_created: number; clients_created: number; projects_created: number;
+    interactions: number; edits: number; deletions: number; views: number; total: number;
+  };
+  interactions_by_type: Record<string, number>;
+  follow_ups: { completed_on_time: number; completed_late: number; rescheduled: number; contacted: number };
+  stage_moves: MyStageMove[];
+  leads_lost: number;
+  leads_converted: number;
+  projects_won: MyProjectOutcome;
+  projects_lost: MyProjectOutcome;
+  projects_cancelled: MyProjectOutcome;
+  value_basis: string;
+  timeline: { date: string; count: number }[];
+  events: ActivityEvent[];
+  total: number;
+  page: number;
+  per_page: number;
+}
+
+export interface MyMovementItem {
+  record_type: string;
+  record_id: number;
+  record_name: string | null;
+  from: string | null;
+  to: string | null;
+  /** converted, marked_won, forward, back, won, lost or other. */
+  direction: string;
+  actor_email: string | null;
+  occurred_at: string | null;
+}
+
+export interface MyStaleItem {
+  type: string;
+  id: number;
+  name: string | null;
+  status: string;
+  last_interaction: string | null;
+  days_since: number | null;
+}
+
+export interface MyFollowUpItem {
+  interaction_id: number;
+  summary: string | null;
+  /** Wall-clock local time, no zone. */
+  follow_up: string | null;
+  interaction_type: string | null;
+  parent_type: string;
+  parent_id: number;
+  parent_name: string | null;
+}
+
+export interface MyPipelineResponse extends MyReportHeader {
+  tracked_since: string | null;
+  as_of: string;
+  range: ReportRange;
+  value_basis: string;
+  open_leads_by_stage: { status: string; count: number }[];
+  open_projects_by_status: { status: string; count: number; annualized_value: number }[];
+  movement: { forward: number; back: number; won: number; lost: number; items: MyMovementItem[] };
+  stale_days: number;
+  stale: MyStaleItem[];
+  follow_ups_due: MyFollowUpItem[];
+  follow_ups_overdue: MyFollowUpItem[];
+}
+
+export interface MyCoverageClient {
+  client_id: number;
+  name: string | null;
+  last_interaction: string | null;
+  days_since: number | null;
+}
+
+export interface MyCoverageResponse extends MyReportHeader {
+  as_of: string;
+  total_clients: number;
+  buckets: { days_30_59: number; days_60_89: number; days_90_plus: number; never: number };
+  clients: MyCoverageClient[];
 }

@@ -1,5 +1,6 @@
 import { useCRMConfig } from "@/config/crmConfig";
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { reportService, SalesActivityResponse, SalesActivityUser, viewerTimeZone } from "@/lib/reportService";
 
 type Props = { startDate?: string; endDate?: string };
@@ -61,12 +62,14 @@ function SalesActivity({ startDate, endDate }: Props) {
       </div> : data && <>
         <div className="bg-white rounded-lg border overflow-x-auto">
           <table className="min-w-full text-sm">
-            <caption className="text-left p-4 font-semibold">Activity by salesperson in the applied date range</caption>
+            <caption className="text-left p-4 font-semibold">Activity by salesperson in the applied date range
+              <span className="block text-sm font-normal text-gray-600">Select a name to open that person's My Reports.</span></caption>
             <thead className="bg-gray-50"><tr><th scope="col" className="px-4 py-3 text-left">Salesperson</th>
               {columns.map(([key, label]) => <th scope="col" key={key} className="px-4 py-3 text-right">{label}</th>)}
             </tr></thead>
             <tbody className="divide-y divide-gray-200">{data.users.map((user) => <tr key={user.user_id}>
-              <th scope="row" className="px-4 py-3 text-left font-medium">{user.email}{!user.is_active && <span className="block text-xs text-gray-500">Inactive</span>}</th>
+              <th scope="row" className="px-4 py-3 text-left font-medium">
+                <Link to={`/my-reports?user_id=${user.user_id}`} className="text-blue-600 hover:underline">{user.email}</Link>{!user.is_active && <span className="block text-xs text-gray-500">Inactive</span>}</th>
               {columns.map(([key]) => <td key={key} className="px-4 py-3 text-right tabular-nums">{user[key]}</td>)}
             </tr>)}</tbody>
           </table>

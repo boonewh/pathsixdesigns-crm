@@ -8,6 +8,7 @@ import Clients from "@/pages/Clients";
 import Leads from "@/pages/Leads";
 import Projects from "@/pages/Projects";
 import Reports from "@/pages/Reports";
+import MyReports from "@/pages/MyReports";
 import Settings from "@/pages/Settings";
 import HelpPage from "@/pages/HelpPage";
 import NotFound from "@/pages/NotFound";
@@ -62,6 +63,7 @@ function App() {
           <Route path="/clients/:id" element={<ClientDetailPage />} />
           <Route path="/leads/:id" element={<LeadDetailPage />} />
           <Route path="/calendar" element={<CalendarPage />} />
+          <Route path="/my-reports" element={<MyReports />} />
           <Route path="/change-password" element={<ChangePasswordPage />} />
           <Route path="/projects/:id" element={<ProjectDetailPage />} />
           {/* Admin-only routes */}
