@@ -106,7 +106,11 @@ export default function ProjectForm({ form, setForm, clients, leads, onSave, onC
 
   // Handle form submission with validation
   const onSubmit = (data: ProjectCreateInput | ProjectUpdateInput) => {
-    onSave(data);
+    // An edit names both parents: a removed one is sent as null, since JSON
+    // drops undefined and the server would otherwise keep the old parent.
+    onSave(isEditing
+      ? ({ ...data, client_id: data.client_id ?? null, lead_id: data.lead_id ?? null } as unknown as ProjectUpdateInput)
+      : data);
   };
 
   // Handle form reset
@@ -186,9 +190,9 @@ export default function ProjectForm({ form, setForm, clients, leads, onSave, onC
                 setValue("lead_id", undefined);
                 const request = ++parentRequest.current;
                 clearPerson();
+                setLoadingParent(Boolean(clientId));
 
                 if (clientId) {
-                  setLoadingParent(true);
                   let data: any;
                   try {
                     const res = await apiFetch(`/clients/${clientId}`);
@@ -264,9 +268,9 @@ export default function ProjectForm({ form, setForm, clients, leads, onSave, onC
                 setValue("client_id", undefined);
                 const request = ++parentRequest.current;
                 clearPerson();
+                setLoadingParent(Boolean(leadId));
 
                 if (leadId) {
-                  setLoadingParent(true);
                   let data: any;
                   try {
                     const res = await apiFetch(`/leads/${leadId}`);
