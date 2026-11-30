@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { myReportQuery, myReportErrorMessage, lastSevenDays, activityRangeProblem, parseStaleDays,
-  recordPath, statusLabel, interactionTypeLabel, directionLabel, valueNote } from '../src/lib/myReportsFormat.ts';
+  recordPath, statusLabel, interactionTypeLabel, directionLabel, valueNote,
+  wallClockParts, formatDateTime, formatDay } from '../src/lib/myReportsFormat.ts';
 
 test('query adds user_id only when an admin names someone', () => {
   assert.equal(myReportQuery({ start_date: '2026-01-01', end_date: '2026-01-07', tz: 'America/Chicago', page: 2 }),
@@ -14,6 +15,10 @@ test('400 and 403 become readable messages', () => {
   assert.match(myReportErrorMessage(400), /366 days/);
   assert.equal(myReportErrorMessage(403), 'You can only see your own reports.');
   assert.match(myReportErrorMessage(0), /retry/);
+  assert.match(myReportErrorMessage(400, { userSelected: true }), /selected user can't be shown/);
+  assert.doesNotMatch(myReportErrorMessage(400, { userSelected: true }), /stale days/);
+  assert.equal(myReportErrorMessage(400, { serverMessage: 'Bad range.' }), 'Bad range.');
+  assert.match(myReportErrorMessage(400, { userSelected: true, serverMessage: 'Unknown.' }), /\(Unknown\.\)$/);
 });
 
 test('last 7 days includes today and crosses month ends', () => {
@@ -55,4 +60,16 @@ test('value note appears only when some outcomes now belong to someone else', ()
   assert.equal(valueNote(3, 3, true), null);
   assert.equal(valueNote(3, 1, true), 'value shown for 1 still yours');
   assert.equal(valueNote(3, 1, false), 'value shown for 1 still theirs');
+});
+
+test('wall-clock times are read as written, even in a daylight-saving gap', () => {
+  // 02:30 on 2026-03-08 does not exist in US zones; it must still show as 2:30.
+  assert.deepEqual(wallClockParts('2026-03-08T02:30:00'),
+    { year: 2026, month: 3, day: 8, hour: 2, minute: 30, second: 0 });
+  assert.equal(wallClockParts('2026-03-08T02:30:00Z'), null);
+  assert.match(formatDateTime('2026-03-08T02:30:00'), /0?2:30/);
+  const expectedDay = new Date(Date.UTC(2026, 2, 8)).toLocaleDateString(undefined, { timeZone: 'UTC' });
+  assert.equal(formatDay('2026-03-08T02:30:00'), expectedDay);
+  assert.equal(formatDay('2026-03-08'), expectedDay);
+  assert.equal(formatDay(null), 'Never');
 });

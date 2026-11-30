@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
 import { useCRMConfig } from "@/config/crmConfig";
-import { reportService, myReportFailure, MyCoverageResponse } from "@/lib/reportService";
+import { reportService, myReportFailure, isRefusedUser, MyCoverageResponse } from "@/lib/reportService";
 import { formatDay } from "@/lib/myReportsFormat";
 import { MyReportCard, RecordLink, ReportError, ReportLoading, StatTile } from "@/components/reports/MyReportParts";
 
-type Props = { userId: number | null };
+type Props = {
+  userId: number | null;
+  /** Called when the server refuses the selected user (403). */
+  onForbidden?: () => void;
+};
 
-export function MyCoverageReport({ userId }: Props) {
+export function MyCoverageReport({ userId, onForbidden }: Props) {
   const config = useCRMConfig();
   const clientLabel = config.labels.client;
   const [data, setData] = useState<MyCoverageResponse | null>(null);
@@ -20,10 +24,15 @@ export function MyCoverageReport({ userId }: Props) {
     setError("");
     reportService.getMyCoverage({ user_id: userId })
       .then((result) => { if (active) setData(result); })
-      .catch((err) => { if (active) { setData(null); setError(myReportFailure(err)); } })
+      .catch((err) => {
+        if (!active) return;
+        setData(null);
+        setError(myReportFailure(err));
+        if (isRefusedUser(err, userId)) onForbidden?.();
+      })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [userId, retry]);
+  }, [userId, retry, onForbidden]);
 
   if (loading) return <ReportLoading label="Loading coverage…" />;
   if (error) return <ReportError message={error} onRetry={() => setRetry((value) => value + 1)} />;

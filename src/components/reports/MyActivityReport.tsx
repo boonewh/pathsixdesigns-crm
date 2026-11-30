@@ -1,15 +1,19 @@
 import { useEffect, useState } from "react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { useCRMConfig } from "@/config/crmConfig";
-import { reportService, myReportFailure, MyActivityResponse, MyProjectOutcome } from "@/lib/reportService";
+import { reportService, myReportFailure, isRefusedUser, MyActivityResponse, MyProjectOutcome } from "@/lib/reportService";
 import {
   activityRangeProblem, formatDateTime, formatDay, formatMoney, interactionTypeLabel, statusLabel, valueNote,
 } from "@/lib/myReportsFormat";
 import { MyReportCard, RecordLink, ReportError, ReportLoading, StatTile } from "@/components/reports/MyReportParts";
 
-type Props = { startDate: string; endDate: string; userId: number | null; viewingSelf: boolean };
+type Props = {
+  startDate: string; endDate: string; userId: number | null; viewingSelf: boolean;
+  /** Called when the server refuses the selected user (403). */
+  onForbidden?: () => void;
+};
 
-export function MyActivityReport({ startDate, endDate, userId, viewingSelf }: Props) {
+export function MyActivityReport({ startDate, endDate, userId, viewingSelf, onForbidden }: Props) {
   const config = useCRMConfig();
   const clientLabel = config.labels.client;
   const entityLabel = (type: string) => type === "client" ? clientLabel : type;
@@ -27,10 +31,15 @@ export function MyActivityReport({ startDate, endDate, userId, viewingSelf }: Pr
     setError("");
     reportService.getMyActivity({ start_date: startDate, end_date: endDate, user_id: userId }, page)
       .then((result) => { if (active) setData(result); })
-      .catch((err) => { if (active) { setData(null); setError(myReportFailure(err)); } })
+      .catch((err) => {
+        if (!active) return;
+        setData(null);
+        setError(myReportFailure(err));
+        if (isRefusedUser(err, userId)) onForbidden?.();
+      })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [startDate, endDate, userId, page, retry, problem]);
+  }, [startDate, endDate, userId, page, retry, problem, onForbidden]);
 
   if (problem) return <p role="alert" className="p-6 bg-amber-50 text-amber-900 rounded-lg">{problem}</p>;
   if (loading) return <ReportLoading label="Loading activity…" />;
@@ -137,7 +146,8 @@ export function MyActivityReport({ startDate, endDate, userId, viewingSelf }: Pr
               <td className="p-3 whitespace-nowrap">{formatDateTime(event.occurred_at)}</td>
               <td className="p-3 capitalize">{event.action}</td>
               <td className="p-3 capitalize">{entityLabel(event.entity_type)}</td>
-              <td className="p-3"><RecordLink type={event.entity_type} id={event.entity_id}
+              {/* Deletion events are never linked: the record is in Deletes or gone. */}
+              <td className="p-3"><RecordLink type={event.entity_type} id={event.entity_id} linkable={event.action !== "deleted"}
                 name={event.record_name || `${entityLabel(event.entity_type)} #${event.entity_id}`} /></td>
             </tr>
           ))}</tbody>

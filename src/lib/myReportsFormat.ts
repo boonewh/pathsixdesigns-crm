@@ -24,10 +24,17 @@ export function myReportQuery(query: MyReportQuery): string {
   return params.toString();
 }
 
-/** A readable message for a failed My reports request (status 0: no response). */
-export function myReportErrorMessage(status: number): string {
+/**
+ * A readable message for a failed My reports request (status 0: no response).
+ * `userSelected`: an admin asked for another user. `serverMessage`: the body's error text.
+ */
+export function myReportErrorMessage(status: number, options: { userSelected?: boolean; serverMessage?: string } = {}): string {
+  const server = options.serverMessage?.trim();
   if (status === 400) {
-    return "This report could not use those settings. Choose both dates, with the start on or before the end and no more than 366 days apart, and stale days from 1 to 365.";
+    if (options.userSelected) {
+      return `The selected user can't be shown. Pick another user.${server ? ` (${server})` : ""}`;
+    }
+    return server || "This report could not use those settings. Choose both dates, with the start on or before the end and no more than 366 days apart, and stale days from 1 to 365.";
   }
   if (status === 403) return "You can only see your own reports.";
   if (status === 401) return "Your session has ended. Please sign in again.";
@@ -139,15 +146,42 @@ export function formatMoney(value: number): string {
   return `$${value.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
 }
 
-/** A backend wall-clock or ISO timestamp as a local date, or a fallback. */
+export interface WallClockParts {
+  year: number; month: number; day: number; hour: number; minute: number; second: number;
+}
+
+/**
+ * The parts of a zone-less ISO string (a wall-clock time such as a follow-up),
+ * read as written. Returns null for strings with Z or an offset, or that do not parse.
+ */
+export function wallClockParts(value: string): WallClockParts | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/.exec(value);
+  if (!match) return null;
+  return {
+    year: Number(match[1]), month: Number(match[2]), day: Number(match[3]),
+    hour: Number(match[4] ?? 0), minute: Number(match[5] ?? 0), second: Number(match[6] ?? 0),
+  };
+}
+
+// Wall-clock values are formatted as a UTC instant in the UTC zone, which has no
+// daylight-saving changes, so 02:30 stays 02:30 whatever the viewer's zone.
+function wallClockDate(parts: WallClockParts): Date {
+  return new Date(Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second));
+}
+
+/** A backend date, wall-clock time or instant (ending in Z) as a local date, or a fallback. */
 export function formatDay(value: string | null | undefined, fallback = "Never"): string {
   if (!value) return fallback;
-  const parsed = new Date(value.length === 10 ? `${value}T00:00:00` : value);
+  const parts = wallClockParts(value);
+  if (parts) return wallClockDate(parts).toLocaleDateString(undefined, { timeZone: "UTC" });
+  const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleDateString();
 }
 
 export function formatDateTime(value: string | null | undefined, fallback = "Date not recorded"): string {
   if (!value) return fallback;
+  const parts = wallClockParts(value);
+  if (parts) return wallClockDate(parts).toLocaleString(undefined, { timeZone: "UTC" });
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString();
 }

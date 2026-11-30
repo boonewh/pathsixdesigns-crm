@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Activity, TrendingUp, Users, HelpCircle } from "lucide-react";
 import { useAuth } from "@/authContext";
@@ -39,6 +39,13 @@ export default function MyReports() {
   const [showHelp, setShowHelp] = useState<MyTab | null>(null);
   const [users, setUsers] = useState<CompanyUser[]>([]);
   const [usersError, setUsersError] = useState("");
+  const [refusedNotice, setRefusedNotice] = useState("");
+
+  // The server refused the selected user (e.g. this admin was demoted): go back to own reports.
+  const handleForbidden = useCallback(() => {
+    setRefusedNotice("You can only see your own reports.");
+    setSearchParams({});
+  }, [setSearchParams]);
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -76,7 +83,10 @@ export default function MyReports() {
             <label htmlFor="my-reports-viewing" className="block text-sm font-medium">Viewing</label>
             <select id="my-reports-viewing" className="block mt-1 border rounded-md p-2 w-full sm:w-80"
               value={userId ?? ""}
-              onChange={(event) => setSearchParams(event.target.value ? { user_id: event.target.value } : {})}>
+              onChange={(event) => {
+                setRefusedNotice("");
+                setSearchParams(event.target.value ? { user_id: event.target.value } : {});
+              }}>
               <option value="">Me{user?.email ? ` (${user.email})` : ""}</option>
               {userId !== null && !viewed && <option value={userId}>User #{userId}</option>}
               {others.map((item) => (
@@ -87,6 +97,8 @@ export default function MyReports() {
           </div>
         )}
       </div>
+
+      {refusedNotice && <p role="alert" className="p-4 bg-amber-50 text-amber-900 rounded-lg">{refusedNotice}</p>}
 
       {activeTab !== "myCoverage" && (
         <>
@@ -143,12 +155,13 @@ export default function MyReports() {
       <div>
         {activeTab === "myActivity" && (
           <MyActivityReport key={sectionKey} startDate={appliedStart} endDate={appliedEnd} userId={userId}
-            viewingSelf={userId === null} />
+            viewingSelf={userId === null} onForbidden={handleForbidden} />
         )}
         {activeTab === "myPipeline" && (
-          <MyPipelineReport key={sectionKey} startDate={appliedStart} endDate={appliedEnd} userId={userId} />
+          <MyPipelineReport key={sectionKey} startDate={appliedStart} endDate={appliedEnd} userId={userId}
+            onForbidden={handleForbidden} />
         )}
-        {activeTab === "myCoverage" && <MyCoverageReport key={userId ?? "me"} userId={userId} />}
+        {activeTab === "myCoverage" && <MyCoverageReport key={userId ?? "me"} userId={userId} onForbidden={handleForbidden} />}
       </div>
 
       {showHelp && reportGuides[showHelp] && (

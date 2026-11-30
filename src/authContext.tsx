@@ -100,6 +100,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setTenant(data.tenant);
         localStorage.setItem("authTenant", JSON.stringify(data.tenant));
       }
+      // Roles change after sign-in (e.g. an admin demoted); follow the server's current roles.
+      const roles: unknown = data.roles;
+      if (!controller.signal.aborted && data.id === user.id && Array.isArray(roles)
+          && roles.every((role) => typeof role === "string")) {
+        const current = roles as string[];
+        if (current.join(",") !== user.roles.join(",")) {
+          const refreshed: AuthUser = { ...user, roles: current };
+          localStorage.setItem("authUser", JSON.stringify(refreshed));
+          setUser(refreshed);
+        }
+      }
     }).catch(() => {
       // Keep the cached configuration until the next successful refresh/login.
     });

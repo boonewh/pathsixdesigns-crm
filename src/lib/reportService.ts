@@ -311,7 +311,18 @@ class ReportService {
     // Errors are shown on the page, so no toast here.
     const response = await apiFetch(`/reports/my/${endpoint}?${query}`, undefined, { showErrorToast: false });
     if (!response.ok) {
-      throw new ReportRequestError(response.status, myReportErrorMessage(response.status));
+      let serverMessage: string | undefined;
+      try {
+        const body: unknown = await response.json();
+        if (body && typeof body === "object" && "error" in body && typeof body.error === "string") {
+          serverMessage = body.error;
+        }
+      } catch {
+        // No JSON body: use the default message.
+      }
+      throw new ReportRequestError(response.status, myReportErrorMessage(response.status, {
+        userSelected: Boolean(params.user_id), serverMessage,
+      }));
     }
     return await response.json();
   }
@@ -338,6 +349,11 @@ export class ReportRequestError extends Error {
     this.name = "ReportRequestError";
     this.status = status;
   }
+}
+
+/** True when the server refused a request for another user (403), e.g. after a demotion. */
+export function isRefusedUser(error: unknown, userId: number | null | undefined): boolean {
+  return Boolean(userId) && error instanceof ReportRequestError && error.status === 403;
 }
 
 /** A message for any error thrown while loading a My report. */

@@ -1,16 +1,20 @@
 import { useEffect, useState } from "react";
 import { useCRMConfig } from "@/config/crmConfig";
-import { reportService, myReportFailure, MyFollowUpItem, MyPipelineResponse } from "@/lib/reportService";
+import { reportService, myReportFailure, isRefusedUser, MyFollowUpItem, MyPipelineResponse } from "@/lib/reportService";
 import {
   directionLabel, formatDateTime, formatDay, formatMoney, parseStaleDays, statusLabel,
 } from "@/lib/myReportsFormat";
 import { MyReportCard, RecordLink, ReportError, ReportLoading, StatTile } from "@/components/reports/MyReportParts";
 
-type Props = { startDate: string; endDate: string; userId: number | null };
+type Props = {
+  startDate: string; endDate: string; userId: number | null;
+  /** Called when the server refuses the selected user (403). */
+  onForbidden?: () => void;
+};
 
 const MOVEMENT_LIST_LIMIT = 50;
 
-export function MyPipelineReport({ startDate, endDate, userId }: Props) {
+export function MyPipelineReport({ startDate, endDate, userId, onForbidden }: Props) {
   const config = useCRMConfig();
   const clientLabel = config.labels.client;
   const [staleDays, setStaleDays] = useState(14);
@@ -29,10 +33,15 @@ export function MyPipelineReport({ startDate, endDate, userId }: Props) {
       start_date: startDate || undefined, end_date: endDate || undefined, stale_days: staleDays, user_id: userId,
     })
       .then((result) => { if (active) setData(result); })
-      .catch((err) => { if (active) { setData(null); setError(myReportFailure(err)); } })
+      .catch((err) => {
+        if (!active) return;
+        setData(null);
+        setError(myReportFailure(err));
+        if (isRefusedUser(err, userId)) onForbidden?.();
+      })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [startDate, endDate, userId, staleDays, retry]);
+  }, [startDate, endDate, userId, staleDays, retry, onForbidden]);
 
   if (loading) return <ReportLoading label="Loading pipeline…" />;
   if (error) return <ReportError message={error} onRetry={() => setRetry((value) => value + 1)} />;
@@ -85,7 +94,10 @@ export function MyPipelineReport({ startDate, endDate, userId }: Props) {
             <tbody className="divide-y divide-gray-200">{data.movement.items.map((item, index) => (
               <tr key={`${item.record_type}:${item.record_id}:${item.direction}:${item.occurred_at}:${index}`}>
                 <td className="p-3 whitespace-nowrap">{formatDateTime(item.occurred_at)}</td>
-                <td className="p-3"><RecordLink type={item.record_type} id={item.record_id} name={item.record_name} />
+                {/* Stale, follow-up and coverage records are live and always linked. A converted
+                    lead is trashed by its conversion, so its "converted" line is plain text. */}
+                <td className="p-3"><RecordLink type={item.record_type} id={item.record_id} name={item.record_name}
+                  linkable={item.direction !== "converted"} />
                   <span className="block text-xs text-gray-500 capitalize">{item.record_type}</span></td>
                 <td className="p-3">{item.from ? `${statusLabel(item.from)} → ` : ""}{statusLabel(item.to)}</td>
                 <td className="p-3">{directionLabel(item.direction, item.record_type, clientLabel)}</td>
