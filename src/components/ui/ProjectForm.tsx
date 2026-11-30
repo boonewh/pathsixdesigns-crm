@@ -203,7 +203,7 @@ export default function ProjectForm({ form, setForm, clients, leads, onSave, onC
                 setLoadingParent(Boolean(clientId));
 
                 if (clientId) {
-                  let data: ParentDetails;
+                  let data: ParentDetails = {};
                   try {
                     const res = await apiFetch(`/clients/${clientId}`);
                     data = await res.json();
@@ -281,7 +281,7 @@ export default function ProjectForm({ form, setForm, clients, leads, onSave, onC
                 setLoadingParent(Boolean(leadId));
 
                 if (leadId) {
-                  let data: ParentDetails;
+                  let data: ParentDetails = {};
                   try {
                     const res = await apiFetch(`/leads/${leadId}`);
                     data = await res.json();
