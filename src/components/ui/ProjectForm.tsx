@@ -4,7 +4,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Project } from "@/types";
 import PhoneInput from "@/components/ui/PhoneInput";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { useForm, type SubmitHandler, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -29,6 +29,16 @@ type ContactOption = {
   email?: string;
   phone?: string;
   phone_label?: "work" | "mobile" | "home";
+};
+
+// The client or lead details the form copies its person from.
+type ParentDetails = {
+  contact_person?: string;
+  contact_title?: string;
+  email?: string;
+  phone?: string;
+  phone_label?: ContactOption["phone_label"];
+  contacts?: unknown[];
 };
 
 // Project status options - matches backend constants
@@ -74,6 +84,28 @@ export default function ProjectForm({ form, setForm, clients, leads, onSave, onC
     },
   });
 
+  // A new client or lead replaces the person: the old one's details are cleared
+  // at once, Save waits for the new details, and a late reply for an earlier
+  // choice is ignored, so the old person is never saved under the new parent.
+  const parentRequest = useRef(0);
+  const [loadingParent, setLoadingParent] = useState(false);
+  const clearPerson = () => {
+    setForm((prev) => ({
+      ...prev,
+      primary_contact_name: "",
+      primary_contact_title: "",
+      primary_contact_email: "",
+      primary_contact_phone: "",
+      primary_contact_phone_label: "work",
+    }));
+    setValue("primary_contact_name", "");
+    setValue("primary_contact_title", "");
+    setValue("primary_contact_email", "");
+    setValue("primary_contact_phone", "");
+    setValue("primary_contact_phone_label", "work");
+    setContactOptions([]);
+  };
+
   // Watch all form values to sync with parent component state
   const watchedValues = watch();
 
@@ -84,7 +116,11 @@ export default function ProjectForm({ form, setForm, clients, leads, onSave, onC
 
   // Handle form submission with validation
   const onSubmit = (data: ProjectCreateInput | ProjectUpdateInput) => {
-    onSave(data);
+    // An edit names both parents: a removed one is sent as null, since JSON
+    // drops undefined and the server would otherwise keep the old parent.
+    onSave(isEditing
+      ? ({ ...data, client_id: data.client_id ?? null, lead_id: data.lead_id ?? null } as unknown as ProjectUpdateInput)
+      : data);
   };
 
   // Handle form reset
@@ -162,10 +198,19 @@ export default function ProjectForm({ form, setForm, clients, leads, onSave, onC
                 // Sync with React Hook Form state
                 setValue("client_id", clientId);
                 setValue("lead_id", undefined);
+                const request = ++parentRequest.current;
+                clearPerson();
+                setLoadingParent(Boolean(clientId));
 
                 if (clientId) {
-                  const res = await apiFetch(`/clients/${clientId}`);
-                  const data = await res.json();
+                  let data: ParentDetails = {};
+                  try {
+                    const res = await apiFetch(`/clients/${clientId}`);
+                    data = await res.json();
+                  } finally {
+                    if (request === parentRequest.current) setLoadingParent(false);
+                  }
+                  if (request !== parentRequest.current) return;
 
                   // Set form with primary contact info
                   setForm((prev) => ({
@@ -231,10 +276,19 @@ export default function ProjectForm({ form, setForm, clients, leads, onSave, onC
                 // Sync with React Hook Form state
                 setValue("lead_id", leadId);
                 setValue("client_id", undefined);
+                const request = ++parentRequest.current;
+                clearPerson();
+                setLoadingParent(Boolean(leadId));
 
                 if (leadId) {
-                  const res = await apiFetch(`/leads/${leadId}`);
-                  const data = await res.json();
+                  let data: ParentDetails = {};
+                  try {
+                    const res = await apiFetch(`/leads/${leadId}`);
+                    data = await res.json();
+                  } finally {
+                    if (request === parentRequest.current) setLoadingParent(false);
+                  }
+                  if (request !== parentRequest.current) return;
 
                   setForm((prev) => ({
                     ...prev,
@@ -525,9 +579,9 @@ export default function ProjectForm({ form, setForm, clients, leads, onSave, onC
         </Button>
         <Button
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSubmitting || loadingParent}
         >
-          {isSubmitting ? "Saving..." : "Save"}
+          {isSubmitting ? "Saving..." : loadingParent ? "Loading contact..." : "Save"}
         </Button>
       </div>
     </form>
